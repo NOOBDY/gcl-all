@@ -53,7 +53,7 @@ import Control.Monad.RWS
     runRWST,
   )
 import Data.Bifunctor (first)
-import Data.Map (Map)
+import Data.Map.Strict (Map)
 import Data.Text (pack)
 import GCL.Common (Counterous (..), Fresh (..))
 import GCL.Range (MaybeRanged (..), Range)

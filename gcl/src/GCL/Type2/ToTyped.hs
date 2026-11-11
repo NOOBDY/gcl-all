@@ -9,7 +9,6 @@ module GCL.Type2.ToTyped where
 import Control.Monad (foldM, unless, void, when, zipWithM)
 import Data.Bifunctor (Bifunctor (..))
 import Data.Either (lefts)
-import Data.Foldable (foldMap')
 import Data.Graph (SCC)
 import Data.List (foldl', nub)
 import qualified Data.Map as Map
@@ -39,7 +38,6 @@ import GCL.Type2.Types
     typeToType,
   )
 import GCL.Type2.Unify (unify)
-import Pretty
 import Render.Class (Render (..))
 import qualified Syntax.Abstract.Types as A
 import Syntax.Common.Types (Name (Name))
@@ -251,7 +249,15 @@ instance ToTyped D.Program T.Program where
         (declEnv, [])
         defns
 
-    let pEnv = foldMap' (\(A.Procedure name params _ _ _) -> Map.singleton name (concatMap extractParamType params)) procs
+    -- XXX: semantics of duplicate declarations/definitions/procedures?
+    pEnv <-
+      foldM
+        ( \env' (A.Procedure procName params _ _ _) -> do
+            tys <- concat <$> mapM (extractParamType procName) params
+            return (Map.singleton procName tys <> env')
+        )
+        mempty
+        procs
 
     let newEnv = (defnEnv, pEnv)
 
@@ -261,8 +267,13 @@ instance ToTyped D.Program T.Program where
 
     return $ T.Program typedDefns typedDecls typedExprs typedStmts range
     where
-      extractParamType (A.VarParam names ty _) = replicate (length names) ty
-      extractParamType (A.ValueParam names ty _) = replicate (length names) ty
+      extractParamType :: Name -> A.ProcParam -> TIMonad [A.Type]
+      extractParamType procName (A.VarParam names ty _)
+        | procName `elem` names = throwError $ DuplicatedIdentifiers [procName]
+        | otherwise = return $ replicate (length names) ty
+      extractParamType procName (A.ValueParam names ty _)
+        | procName `elem` names = throwError $ DuplicatedIdentifiers [procName]
+        | otherwise = return $ replicate (length names) ty
 
 instance ToTyped A.Declaration T.Declaration where
   toTyped (A.ConstDecl names ty prop range) = do
