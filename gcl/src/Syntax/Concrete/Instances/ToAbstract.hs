@@ -198,8 +198,8 @@ withRange f x = ($ maybeRangeOf x) <$> f x
 
 -- | Procedure
 instance ToAbstract Procedure A.Procedure where
-  toAbstract (Procedure _ name params pre block post) =
-    A.Procedure name <$> toAbstractParams params <*> toAbstract pre <*> toAbstractBlock block <*> toAbstract post
+  toAbstract (Procedure _ name params pre _ program _ post) =
+    A.Procedure name <$> toAbstractParams params <*> toAbstract pre <*> toAbstract program <*> toAbstract post
     where
       toAbstractParams (ProcParam _ params' _) =
         mapM
@@ -212,7 +212,6 @@ instance ToAbstract Procedure A.Procedure where
                 return $ A.ValueParam names ty (maybeRangeOf d)
           )
           $ sepByToList params'
-      toAbstractBlock (ProcBlock _ program _) = toAbstract program
 
 --------------------------------------------------------------------------------
 

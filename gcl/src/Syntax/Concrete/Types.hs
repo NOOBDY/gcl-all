@@ -93,7 +93,7 @@ data DeclType = DeclType DeclBase (Maybe DeclProp) deriving (Eq, Show)
 --------------------------------------------------------------------------------
 
 -- | Procedure
-data Procedure = Procedure (Token "proc") Name ProcParam DeclProp ProcBlock DeclProp
+data Procedure = Procedure (Token "proc") Name ProcParam DeclProp (Token "|[") Program (Token "]|") DeclProp
   deriving (Eq, Show)
 
 data ProcParam = ProcParam (Token "(") (SepBy "," ProcDecl) (Token ")")
@@ -103,10 +103,6 @@ data ProcParam = ProcParam (Token "(") (SepBy "," ProcDecl) (Token ")")
 data ProcDecl
   = PVarDecl (Token "var") DeclBase
   | PValueDecl (Token "value") DeclBase
-  deriving (Eq, Show)
-
-data ProcBlock
-  = ProcBlock (Token "|[") Program (Token "]|")
   deriving (Eq, Show)
 
 --------------------------------------------------------------------------------

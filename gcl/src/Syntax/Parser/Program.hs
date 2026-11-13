@@ -5,19 +5,7 @@ module Syntax.Parser.Program where
 
 import GCL.Range (R (..))
 import Syntax.Common.Types (Name)
-import Syntax.Concrete.Types
-  ( DeclType (..),
-    Declaration (..),
-    DefinitionBlock,
-    Pragma (..),
-    PragmaContent (..),
-    ProcBlock (..),
-    ProcDecl (..),
-    ProcParam (..),
-    Procedure (..),
-    Program (..),
-    Stmt,
-  )
+import qualified Syntax.Concrete.Types as C
 import Syntax.Parser.Basics
 import Syntax.Parser.Definition
 import Syntax.Parser.Lexer (Tok (..))
@@ -46,22 +34,22 @@ import Prelude hiding
 --------------------------------------------------------------------------------
 
 data Construct
-  = Definition DefinitionBlock
-  | Declaration Declaration
-  | Procedure' Procedure
-  | Statement Stmt
-  | Pragma' Pragma
+  = Definition C.DefinitionBlock
+  | Declaration C.Declaration
+  | Procedure C.Procedure
+  | Statement C.Stmt
+  | Pragma C.Pragma
 
-program :: Parser Program
+program :: Parser C.Program
 program = do
   mixed <-
     sepByAlignmentOrSemi
       ( choice
           [ Declaration <$> declaration <?> "declaration",
             Definition <$> definitionBlock <?> "definition block",
-            Procedure' <$> procedure <?> "procedure block",
+            Procedure <$> procedure <?> "procedure block",
             Statement <$> statement program,
-            Pragma' <$> pragma <?> "pragma block"
+            Pragma <$> pragma <?> "pragma block"
           ]
       )
 
@@ -71,59 +59,65 @@ program = do
               case c of
                 Definition defn -> (defn : defns', decls', procs', stmts', prags')
                 Declaration decl -> (defns', decl : decls', procs', stmts', prags')
-                Procedure' proc -> (defns', decls', proc : procs', stmts', prags')
+                Procedure proc -> (defns', decls', proc : procs', stmts', prags')
                 Statement stmt -> (defns', decls', procs', stmt : stmts', prags')
-                Pragma' prag -> (defns', decls', procs', stmts', prag : prags')
+                Pragma prag -> (defns', decls', procs', stmts', prag : prags')
           )
           ([], [], [], [], [])
           mixed
 
-  return $ Program defns decls procs stmts blocks
+  return $ C.Program defns decls procs stmts blocks
 
 --------------------------------------------------------------------------------
 -- Declaration
 --------------------------------------------------------------------------------
 
-declaration :: Parser Declaration
+declaration :: Parser C.Declaration
 declaration = choice [constDecl, varDecl] <?> "declaration"
 
-constDecl :: Parser Declaration
-constDecl = ConstDecl <$> tokenConst <*> declType identifier
+constDecl :: Parser C.Declaration
+constDecl = C.ConstDecl <$> tokenConst <*> declType identifier
 
-varDecl :: Parser Declaration
-varDecl = VarDecl <$> tokenVar <*> declType identifier
+varDecl :: Parser C.Declaration
+varDecl = C.VarDecl <$> tokenVar <*> declType identifier
 
 -- `n : type` | `n : type { expr }`
-declType :: Parser Name -> Parser DeclType
-declType name = DeclType <$> declBase name <*> optional declProp
+declType :: Parser Name -> Parser C.DeclType
+declType name = C.DeclType <$> declBase name <*> optional declProp
 
-procedure :: Parser Procedure
-procedure = Procedure <$> tokenProc <*> identifier <*> procParam <*> declProp <*> procBlock <*> declProp
+procedure :: Parser C.Procedure
+procedure =
+  C.Procedure
+    <$> tokenProc
+    <*> identifier
+    <*> procParam
+    <*> declProp
+    <*> tokenBlockOpen
+    <*> program
+    <*> tokenBlockClose
+    <*> declProp
 
-procParam :: Parser ProcParam
-procParam = ProcParam <$> tokenParenOpen <*> sepByComma procDecl <*> tokenParenClose
+procParam :: Parser C.ProcParam
+procParam = C.ProcParam <$> tokenParenOpen <*> sepByComma procDecl <*> tokenParenClose
 
-procDecl :: Parser ProcDecl
+procDecl :: Parser C.ProcDecl
 procDecl = choice [pVarDecl, pValueDecl] <?> "procedure declaration"
 
-pVarDecl :: Parser ProcDecl
-pVarDecl = PVarDecl <$> tokenVar <*> declBase identifier
+pVarDecl :: Parser C.ProcDecl
+pVarDecl = C.PVarDecl <$> tokenVar <*> declBase identifier
 
-pValueDecl :: Parser ProcDecl
-pValueDecl = PValueDecl <$> tokenValue <*> declBase identifier
+pValueDecl :: Parser C.ProcDecl
+pValueDecl = C.PValueDecl <$> tokenValue <*> declBase identifier
 
-procBlock :: Parser ProcBlock
-procBlock = ProcBlock <$> tokenBlockOpen <*> program <*> tokenBlockClose
-
-pragma :: Parser Pragma
+pragma :: Parser C.Pragma
 pragma =
-  Pragma
+  C.Pragma
     <$> tokenPragmaOpen
     <*> try proofBlock
     <*> tokenPragmaClose
 
-proofBlock :: Parser PragmaContent
-proofBlock = Proof <$> proof <*> tokenProofSep <*> proofText
+proofBlock :: Parser C.PragmaContent
+proofBlock = C.Proof <$> proof <*> tokenProofSep <*> proofText
   where
     proof = takeWhileP (Just "proof") notTokProofSep
 

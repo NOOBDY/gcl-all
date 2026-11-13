@@ -31,7 +31,7 @@ instance MaybeRanged Declaration where
   maybeRangeOf (VarDecl l r) = maybeRangeOf l <---> maybeRangeOf r
 
 instance MaybeRanged Procedure where
-  maybeRangeOf (Procedure l _ _ _ _ r) = maybeRangeOf l <---> maybeRangeOf r
+  maybeRangeOf (Procedure l _ _ _ _ _ _ r) = maybeRangeOf l <---> maybeRangeOf r
 
 instance MaybeRanged TypeDefnCtor where
   maybeRangeOf (TypeDefnCtor l r) = maybeRangeOf l <---> maybeRangeOf r

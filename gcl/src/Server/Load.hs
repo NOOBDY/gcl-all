@@ -229,11 +229,8 @@ instance CollectHole C.DeclProp where
   collectHole (C.DeclProp _ expr _) = collectHole expr
 
 instance CollectHole C.Procedure where
-  collectHole (C.Procedure _ _ _ pre block post) =
-    collectHole pre <> collectHole block <> collectHole post
-
-instance CollectHole C.ProcBlock where
-  collectHole (C.ProcBlock _ program _) = collectHole program
+  collectHole (C.Procedure _ _ _ pre _ program _ post) =
+    collectHole pre <> collectHole program <> collectHole post
 
 instance CollectHole C.Definition where
   collectHole (C.TypeDefn {}) = mempty
