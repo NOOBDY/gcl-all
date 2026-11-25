@@ -33,6 +33,14 @@ data Declaration
   | VarDecl [Name] Type (Maybe Expr) (Maybe Range)
   deriving (Eq, Show)
 
+data Procedure = Procedure Name [ProcParam] Expr Program Expr
+  deriving (Eq, Show)
+
+data ProcParam
+  = VarParam [Name] Type (Maybe Range)
+  | ValueParam [Name] Type (Maybe Range)
+  deriving (Eq, Show)
+
 data Stmt
   = Skip (Maybe Range)
   | Abort (Maybe Range)

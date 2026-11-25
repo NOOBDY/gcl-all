@@ -283,6 +283,15 @@ instance ToTyped A.Declaration T.Declaration where
     prop' <- mapM toTyped prop
     return $ T.VarDecl names ty prop' range
 
+instance ToTyped A.Procedure T.Procedure where
+  toTyped (A.Procedure name params pre program post) = do
+    program' <- lift $ evalDependencyResolution program
+    T.Procedure name <$> mapM toTyped params <*> toTyped pre <*> toTyped program' <*> toTyped post
+
+instance ToTyped A.ProcParam T.ProcParam where
+  toTyped (A.VarParam names ty r) = return $ T.VarParam names ty r
+  toTyped (A.ValueParam names ty r) = return $ T.ValueParam names ty r
+
 instance ToTyped A.Stmt T.Stmt where
   toTyped (A.Skip range) = return (T.Skip range)
   toTyped (A.Abort range) = return (T.Abort range)
